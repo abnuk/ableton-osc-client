@@ -1,0 +1,1025 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ableton Live - OSC Client Monitor</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Monaco', 'Courier New', monospace;
+            background: #1a1a1a;
+            color: #f0f0f0;
+            padding: 15px;
+            line-height: 1.5;
+            font-size: 13px;
+        }
+
+        .container {
+            max-width: 1800px;
+            margin: 0 auto;
+        }
+
+        h1 {
+            color: #00ff88;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #00ff88;
+            padding-bottom: 8px;
+            font-size: 24px;
+        }
+
+        h2 {
+            color: #00ccff;
+            margin: 15px 0 8px 0;
+            font-size: 16px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        h3 {
+            color: #ffaa00;
+            margin: 10px 0 5px 0;
+            font-size: 14px;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .panel {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 4px;
+            padding: 12px;
+        }
+
+        .panel.highlight {
+            border-color: #00ff88;
+            box-shadow: 0 0 10px rgba(0, 255, 136, 0.3);
+        }
+
+        button {
+            padding: 8px 16px;
+            margin: 3px 3px 3px 0;
+            background: #00ff88;
+            color: #1a1a1a;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-weight: bold;
+            font-family: inherit;
+            font-size: 12px;
+            transition: all 0.2s;
+        }
+
+        button:hover {
+            background: #00cc66;
+            transform: translateY(-1px);
+        }
+
+        button.secondary {
+            background: #555;
+            color: #f0f0f0;
+        }
+
+        button.danger {
+            background: #ff4444;
+            color: white;
+        }
+
+        button.small {
+            padding: 4px 8px;
+            font-size: 11px;
+        }
+
+        .status-bar {
+            background: #0a0a0a;
+            border: 1px solid #444;
+            border-radius: 3px;
+            padding: 10px;
+            margin-bottom: 15px;
+            display: flex;
+            gap: 20px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .status-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ff4444;
+        }
+
+        .status-indicator.connected {
+            background: #00ff88;
+            box-shadow: 0 0 10px #00ff88;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .property {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 8px;
+            margin: 2px 0;
+            background: #1a1a1a;
+            border-radius: 2px;
+            border-left: 3px solid #555;
+        }
+
+        .property.updated {
+            animation: flash 0.5s;
+            border-left-color: #00ff88;
+        }
+
+        @keyframes flash {
+            0%, 100% { background: #1a1a1a; }
+            50% { background: #00ff8844; }
+        }
+
+        .property-label {
+            color: #888;
+            font-size: 11px;
+        }
+
+        .property-value {
+            color: #00ff88;
+            font-weight: bold;
+        }
+
+        .property-value.playing {
+            color: #00ff88;
+        }
+
+        .property-value.stopped {
+            color: #ff4444;
+        }
+
+        .property-value.muted {
+            color: #ff8800;
+        }
+
+        .track-item {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 3px;
+            padding: 10px;
+            margin: 8px 0;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .track-item:hover {
+            border-color: #00ff88;
+            background: #252525;
+        }
+
+        .track-item.selected {
+            border-color: #00ff88;
+            background: #2a3a2a;
+        }
+
+        .track-item.updated {
+            animation: flash 0.5s;
+        }
+
+        .track-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+        }
+
+        .track-name {
+            color: #00ccff;
+            font-weight: bold;
+            font-size: 14px;
+        }
+
+        .track-type {
+            color: #666;
+            font-size: 11px;
+            text-transform: uppercase;
+        }
+
+        .track-controls {
+            display: flex;
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .control-indicator {
+            padding: 3px 8px;
+            border-radius: 2px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .control-indicator.on {
+            background: #00ff88;
+            color: #1a1a1a;
+        }
+
+        .control-indicator.off {
+            background: #333;
+            color: #666;
+        }
+
+        .clip-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .clip-item {
+            background: #2a2a2a;
+            border: 1px solid #444;
+            border-radius: 3px;
+            padding: 8px;
+            min-height: 60px;
+            transition: all 0.2s;
+        }
+
+        .clip-item.playing {
+            border-color: #00ff88;
+            background: #1a3a1a;
+        }
+
+        .clip-item.updated {
+            animation: flash 0.5s;
+        }
+
+        .clip-item.empty {
+            opacity: 0.3;
+            border-style: dashed;
+        }
+
+        .clip-name {
+            color: #00ccff;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .clip-info {
+            color: #888;
+            font-size: 10px;
+        }
+
+        .device-list {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .device-item {
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 3px;
+            padding: 8px;
+            transition: all 0.2s;
+        }
+
+        .device-item.updated {
+            animation: flash 0.5s;
+        }
+
+        .device-name {
+            color: #ffaa00;
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .console {
+            background: #0a0a0a;
+            border: 1px solid #333;
+            border-radius: 3px;
+            padding: 8px;
+            height: 300px;
+            overflow-y: auto;
+            font-size: 11px;
+            font-family: 'Monaco', monospace;
+        }
+
+        .console-entry {
+            margin: 2px 0;
+            padding: 2px;
+            border-left: 2px solid transparent;
+        }
+
+        .console-entry.ws-event {
+            border-left-color: #ff00ff;
+            color: #ff88ff;
+        }
+
+        .console-entry.update {
+            border-left-color: #00ff88;
+            color: #88ffaa;
+        }
+
+        .console-entry.error {
+            border-left-color: #ff4444;
+            color: #ff8888;
+        }
+
+        .console-entry.info {
+            border-left-color: #666;
+            color: #999;
+        }
+
+        .timestamp {
+            color: #666;
+            font-size: 10px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            color: #00ff88;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 5px;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #444;
+        }
+
+        .tab {
+            padding: 8px 16px;
+            background: transparent;
+            color: #888;
+            border: none;
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .tab.active {
+            color: #00ff88;
+            border-bottom-color: #00ff88;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .scroll-container {
+            max-height: 600px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        .scroll-container::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .scroll-container::-webkit-scrollbar-track {
+            background: #1a1a1a;
+        }
+
+        .scroll-container::-webkit-scrollbar-thumb {
+            background: #555;
+            border-radius: 4px;
+        }
+
+        .scroll-container::-webkit-scrollbar-thumb:hover {
+            background: #777;
+        }
+
+        .badge {
+            background: #555;
+            color: #f0f0f0;
+            padding: 2px 6px;
+            border-radius: 3px;
+            font-size: 10px;
+            font-weight: bold;
+        }
+
+        .badge.success {
+            background: #00ff88;
+            color: #1a1a1a;
+        }
+
+        .badge.warning {
+            background: #ffaa00;
+            color: #1a1a1a;
+        }
+
+        .badge.danger {
+            background: #ff4444;
+            color: white;
+        }
+
+        input[type="checkbox"] {
+            cursor: pointer;
+        }
+
+        label {
+            cursor: pointer;
+            user-select: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎵 Ableton Live - Real-time Monitor</h1>
+
+        <!-- Status Bar -->
+        <div class="status-bar">
+            <div class="status-item">
+                <div class="status-indicator" id="wsStatus"></div>
+                <span>WebSocket</span>
+            </div>
+            <div class="status-item">
+                <span>Server: <strong>localhost:8080</strong></span>
+            </div>
+            <button onclick="initialize()">🔄 Refresh State</button>
+            <button onclick="connectWebSocket()" id="wsConnectBtn" class="secondary">🔌 Connect WS</button>
+            <label style="margin-left: auto;">
+                <input type="checkbox" id="debugMode" checked>
+                🐛 Debug Mode
+            </label>
+        </div>
+
+        <!-- Main Layout -->
+        <div class="main-grid">
+            <!-- Left Sidebar - Song Info & Tracks List -->
+            <div style="display: flex; flex-direction: column; gap: 15px;">
+                <!-- Song Panel -->
+                <div class="panel" id="songPanel">
+                    <h2>🎵 Song</h2>
+                    <div id="songInfo">
+                        <div class="loading">Loading...</div>
+                    </div>
+                </div>
+
+                <!-- Tracks List -->
+                <div class="panel">
+                    <h2>🎚️ Tracks <span class="badge" id="trackCount">0</span></h2>
+                    <div class="scroll-container" id="tracksList">
+                        <div class="empty-state">No tracks loaded</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel - Track Details -->
+            <div class="panel">
+                <div class="tabs">
+                    <button class="tab active" data-tab="clips">📀 Clips</button>
+                    <button class="tab" data-tab="devices">🎛️ Devices</button>
+                    <button class="tab" data-tab="properties">⚙️ Properties</button>
+                </div>
+
+                <!-- Clips Tab -->
+                <div class="tab-content active" id="clipsTab">
+                    <h2>Clips for Track: <span id="selectedTrackName">-</span></h2>
+                    <div id="clipsContainer">
+                        <div class="empty-state">Select a track to view clips</div>
+                    </div>
+                </div>
+
+                <!-- Devices Tab -->
+                <div class="tab-content" id="devicesTab">
+                    <h2>Devices for Track: <span id="selectedTrackName2">-</span></h2>
+                    <div id="devicesContainer">
+                        <div class="empty-state">Select a track to view devices</div>
+                    </div>
+                </div>
+
+                <!-- Properties Tab -->
+                <div class="tab-content" id="propertiesTab">
+                    <h2>Properties for Track: <span id="selectedTrackName3">-</span></h2>
+                    <div id="propertiesContainer">
+                        <div class="empty-state">Select a track to view properties</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Debug Console -->
+        <div class="panel">
+            <h2>🐛 Debug Console <span class="badge" id="consoleCount">0</span></h2>
+            <button onclick="clearConsole()" class="small secondary">Clear</button>
+            <button onclick="exportLogs()" class="small secondary">Export JSON</button>
+            <div class="console" id="debugConsole"></div>
+        </div>
+    </div>
+
+    <script>
+        // Global State
+        const API_BASE = 'http://localhost:8080';
+        const WS_URL = 'ws://localhost:8080/ws';
+        
+        let ws = null;
+        let state = {
+            song: null,
+            tracks: [],
+            selectedTrackId: null
+        };
+        let consoleEntries = [];
+        let updateTimers = {};
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            log('🚀 Ableton Live Monitor initialized', 'info');
+            setupTabs();
+            initialize();
+            connectWebSocket();
+        });
+
+        // Setup tab switching
+        function setupTabs() {
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    const tabName = tab.dataset.tab;
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+                    tab.classList.add('active');
+                    document.getElementById(tabName + 'Tab').classList.add('active');
+                });
+            });
+        }
+
+        // Initialize - Load full state
+        async function initialize() {
+            log('📡 Loading full state from API...', 'info');
+            
+            try {
+                const response = await fetch(`${API_BASE}/api/state`);
+                const data = await response.json();
+                
+                state.song = data.song;
+                state.tracks = data.tracks || [];
+                
+                log('✅ State loaded successfully', 'info');
+                renderSong();
+                renderTracks();
+                
+                document.getElementById('wsStatus').classList.add('connected');
+            } catch (error) {
+                log(`❌ Failed to load state: ${error.message}`, 'error');
+            }
+        }
+
+        // Render Song Info
+        function renderSong() {
+            if (!state.song) return;
+            
+            const songInfo = document.getElementById('songInfo');
+            const s = state.song;
+            
+            songInfo.innerHTML = `
+                <div class="property">
+                    <span class="property-label">Status</span>
+                    <span class="property-value ${s.is_playing ? 'playing' : 'stopped'}">
+                        ${s.is_playing ? '▶️ Playing' : '⏸️ Stopped'}
+                    </span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Tempo</span>
+                    <span class="property-value">${s.tempo ? s.tempo.toFixed(2) : '-'} BPM</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Time</span>
+                    <span class="property-value">${s.current_song_time ? s.current_song_time.toFixed(2) : '-'} s</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Recording</span>
+                    <span class="property-value ${s.session_record ? 'playing' : ''}">${s.session_record ? '🔴 ON' : 'OFF'}</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Signature</span>
+                    <span class="property-value">${s.signature_numerator || '-'}/${s.signature_denominator || '-'}</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Arrangement Position</span>
+                    <span class="property-value">${s.current_arrangement_position ? s.current_arrangement_position.toFixed(2) : '-'}</span>
+                </div>
+            `;
+        }
+
+        // Render Tracks List
+        function renderTracks() {
+            const tracksList = document.getElementById('tracksList');
+            const trackCount = document.getElementById('trackCount');
+            
+            if (!state.tracks || state.tracks.length === 0) {
+                tracksList.innerHTML = '<div class="empty-state">No tracks available</div>';
+                trackCount.textContent = '0';
+                return;
+            }
+            
+            trackCount.textContent = state.tracks.length;
+            trackCount.classList.add('success');
+            
+            tracksList.innerHTML = state.tracks.map(track => {
+                const clipsCount = track.clips ? Object.keys(track.clips).length : 0;
+                const devicesCount = track.devices ? Object.keys(track.devices).length : 0;
+                
+                return `
+                    <div class="track-item ${state.selectedTrackId === track.id ? 'selected' : ''}" 
+                         onclick="selectTrack(${track.id})" id="track-${track.id}">
+                        <div class="track-header">
+                            <div>
+                                <div class="track-name">${track.name || `Track ${track.id}`}</div>
+                                <div class="track-type">${track.has_midi_input ? 'MIDI' : 'AUDIO'}</div>
+                            </div>
+                            <div style="font-size: 20px;">
+                                ${track.has_audio_input ? '🎤' : ''}
+                                ${track.has_midi_input ? '🎹' : ''}
+                            </div>
+                        </div>
+                        <div class="track-controls">
+                            <span class="control-indicator ${track.mute ? 'on' : 'off'}">
+                                ${track.mute ? '🔇 MUTE' : '🔊'}
+                            </span>
+                            <span class="control-indicator ${track.solo ? 'on' : 'off'}">
+                                ${track.solo ? '⭐ SOLO' : 'S'}
+                            </span>
+                            <span class="control-indicator ${track.arm ? 'on' : 'off'}">
+                                ${track.arm ? '🔴 REC' : 'R'}
+                            </span>
+                        </div>
+                        <div style="margin-top: 8px; font-size: 11px; color: #666;">
+                            Vol: ${track.volume ? track.volume.toFixed(2) : '-'} | 
+                            Clips: ${clipsCount} | 
+                            Devices: ${devicesCount}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Select Track
+        function selectTrack(trackId) {
+            state.selectedTrackId = trackId;
+            const track = state.tracks.find(t => t.id === trackId);
+            
+            if (!track) return;
+            
+            log(`📌 Selected track: ${track.name} (ID: ${trackId})`, 'info');
+            
+            // Update UI
+            renderTracks();
+            document.getElementById('selectedTrackName').textContent = track.name || `Track ${trackId}`;
+            document.getElementById('selectedTrackName2').textContent = track.name || `Track ${trackId}`;
+            document.getElementById('selectedTrackName3').textContent = track.name || `Track ${trackId}`;
+            
+            renderClips(track);
+            renderDevices(track);
+            renderProperties(track);
+        }
+
+        // Render Clips
+        function renderClips(track) {
+            const container = document.getElementById('clipsContainer');
+            
+            if (!track.clips || Object.keys(track.clips).length === 0) {
+                container.innerHTML = '<div class="empty-state">No clips in this track</div>';
+                return;
+            }
+            
+            const clips = Object.values(track.clips);
+            
+            container.innerHTML = `
+                <div class="clip-grid">
+                    ${clips.map(clip => `
+                        <div class="clip-item ${clip.is_playing ? 'playing' : ''} ${clip.name ? '' : 'empty'}" 
+                             id="clip-${track.id}-${clip.id}">
+                            <div class="clip-name">${clip.name || `[Empty ${clip.id}]`}</div>
+                            <div class="clip-info">
+                                ${clip.is_playing ? '▶️ Playing' : '⏸️ Stopped'}
+                            </div>
+                            <div class="clip-info" style="margin-top: 4px;">
+                                Length: ${clip.length ? clip.length.toFixed(2) : '-'}s<br>
+                                ${clip.is_audio_clip !== undefined ? (clip.is_audio_clip ? '🔊 Audio' : '🎹 MIDI') : ''}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Render Devices
+        function renderDevices(track) {
+            const container = document.getElementById('devicesContainer');
+            
+            if (!track.devices || Object.keys(track.devices).length === 0) {
+                container.innerHTML = '<div class="empty-state">No devices in this track</div>';
+                return;
+            }
+            
+            const devices = Object.values(track.devices);
+            
+            container.innerHTML = `
+                <div class="device-list">
+                    ${devices.map(device => `
+                        <div class="device-item" id="device-${track.id}-${device.id}">
+                            <div class="device-name">${device.name || `Device ${device.id}`}</div>
+                            <div style="font-size: 11px; color: #666; margin-top: 4px;">
+                                Type: ${device.class_name || '-'}<br>
+                                Parameters: ${device.parameters ? Object.keys(device.parameters).length : 0}
+                            </div>
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+        }
+
+        // Render Properties
+        function renderProperties(track) {
+            const container = document.getElementById('propertiesContainer');
+            
+            container.innerHTML = `
+                <div class="property">
+                    <span class="property-label">Track ID</span>
+                    <span class="property-value">${track.id}</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Name</span>
+                    <span class="property-value">${track.name || '-'}</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Volume</span>
+                    <span class="property-value">${track.volume ? track.volume.toFixed(3) : '-'}</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Panning</span>
+                    <span class="property-value">${track.panning ? track.panning.toFixed(3) : '-'}</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Color</span>
+                    <span class="property-value">${track.color || '-'}</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Mute</span>
+                    <span class="property-value ${track.mute ? 'muted' : ''}">${track.mute ? 'ON' : 'OFF'}</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Solo</span>
+                    <span class="property-value ${track.solo ? 'playing' : ''}">${track.solo ? 'ON' : 'OFF'}</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Arm</span>
+                    <span class="property-value ${track.arm ? 'playing' : ''}">${track.arm ? 'ON' : 'OFF'}</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Has MIDI Input</span>
+                    <span class="property-value">${track.has_midi_input ? 'YES' : 'NO'}</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Has Audio Input</span>
+                    <span class="property-value">${track.has_audio_input ? 'YES' : 'NO'}</span>
+                </div>
+                <div class="property">
+                    <span class="property-label">Playing Slot Index</span>
+                    <span class="property-value">${track.playing_slot_index !== undefined ? track.playing_slot_index : '-'}</span>
+                </div>
+            `;
+        }
+
+        // WebSocket Connection
+        function connectWebSocket() {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+                log('WebSocket already connected', 'info');
+                return;
+            }
+
+            log('🔌 Connecting to WebSocket...', 'info');
+            
+            ws = new WebSocket(WS_URL);
+
+            ws.onopen = () => {
+                log('✅ WebSocket connected', 'info');
+                document.getElementById('wsStatus').classList.add('connected');
+                document.getElementById('wsConnectBtn').textContent = '✅ Connected';
+            };
+
+            ws.onmessage = (event) => {
+                const data = JSON.parse(event.data);
+                handleWebSocketEvent(data);
+            };
+
+            ws.onerror = (error) => {
+                log('❌ WebSocket error', 'error');
+            };
+
+            ws.onclose = () => {
+                log('🔌 WebSocket disconnected', 'info');
+                document.getElementById('wsStatus').classList.remove('connected');
+                document.getElementById('wsConnectBtn').textContent = '🔌 Connect WS';
+                
+                // Reconnect after 3 seconds
+                setTimeout(connectWebSocket, 3000);
+            };
+        }
+
+        // Handle WebSocket Event
+        function handleWebSocketEvent(event) {
+            const debugMode = document.getElementById('debugMode').checked;
+            
+            if (debugMode) {
+                log(`📨 ${event.type}`, 'ws-event', event);
+            }
+
+            // Update state based on event type
+            if (event.type && event.type.startsWith('song.')) {
+                handleSongEvent(event);
+            } else if (event.type && event.type.startsWith('track.')) {
+                handleTrackEvent(event);
+            } else if (event.type && event.type.startsWith('clip.')) {
+                handleClipEvent(event);
+            } else if (event.type && event.type.startsWith('device.')) {
+                handleDeviceEvent(event);
+            }
+        }
+
+        // Handle Song Events
+        function handleSongEvent(event) {
+            if (!state.song) state.song = {};
+            
+            const property = event.type.replace('song.', '').replace('.changed', '');
+            state.song[property] = event.value;
+            
+            renderSong();
+            highlightElement('songPanel');
+            
+            log(`🎵 Song updated: ${property} = ${event.value}`, 'update');
+        }
+
+        // Handle Track Events
+        function handleTrackEvent(event) {
+            const trackId = event.trackId;
+            let track = state.tracks.find(t => t.id === trackId);
+            
+            if (event.type === 'track.added' && !track) {
+                // New track added
+                state.tracks.push({ id: trackId, name: event.value || `Track ${trackId}` });
+                renderTracks();
+                log(`➕ Track added: ${trackId}`, 'update');
+                return;
+            }
+            
+            if (event.type === 'track.deleted') {
+                state.tracks = state.tracks.filter(t => t.id !== trackId);
+                renderTracks();
+                log(`➖ Track deleted: ${trackId}`, 'update');
+                return;
+            }
+            
+            if (!track) return;
+            
+            const property = event.type.replace('track.', '').replace('.changed', '');
+            track[property] = event.value;
+            
+            renderTracks();
+            highlightElement(`track-${trackId}`);
+            
+            if (state.selectedTrackId === trackId) {
+                selectTrack(trackId);
+            }
+            
+            log(`🎚️ Track ${trackId} updated: ${property} = ${event.value}`, 'update');
+        }
+
+        // Handle Clip Events
+        function handleClipEvent(event) {
+            const trackId = event.trackId;
+            const clipId = event.clipId;
+            const track = state.tracks.find(t => t.id === trackId);
+            
+            if (!track) return;
+            
+            if (!track.clips) track.clips = {};
+            if (!track.clips[clipId]) track.clips[clipId] = { id: clipId };
+            
+            const property = event.type.replace('clip.', '').replace('.changed', '');
+            track.clips[clipId][property] = event.value;
+            
+            if (state.selectedTrackId === trackId) {
+                renderClips(track);
+                highlightElement(`clip-${trackId}-${clipId}`);
+            }
+            
+            log(`📀 Clip ${trackId}:${clipId} updated: ${property} = ${event.value}`, 'update');
+        }
+
+        // Handle Device Events
+        function handleDeviceEvent(event) {
+            const trackId = event.trackId;
+            const deviceId = event.deviceId;
+            const track = state.tracks.find(t => t.id === trackId);
+            
+            if (!track) return;
+            
+            if (!track.devices) track.devices = {};
+            if (!track.devices[deviceId]) track.devices[deviceId] = { id: deviceId };
+            
+            const property = event.type.replace('device.', '').replace('.changed', '');
+            track.devices[deviceId][property] = event.value;
+            
+            if (state.selectedTrackId === trackId) {
+                renderDevices(track);
+                highlightElement(`device-${trackId}-${deviceId}`);
+            }
+            
+            log(`🎛️ Device ${trackId}:${deviceId} updated: ${property}`, 'update');
+        }
+
+        // Highlight Element (flash effect)
+        function highlightElement(elementId) {
+            const element = document.getElementById(elementId);
+            if (!element) return;
+            
+            // Clear existing timer
+            if (updateTimers[elementId]) {
+                clearTimeout(updateTimers[elementId]);
+            }
+            
+            element.classList.add('updated');
+            
+            updateTimers[elementId] = setTimeout(() => {
+                element.classList.remove('updated');
+                delete updateTimers[elementId];
+            }, 500);
+        }
+
+        // Console Logging
+        function log(message, type = 'info', data = null) {
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = { timestamp, message, type, data };
+            consoleEntries.push(entry);
+            
+            const console = document.getElementById('debugConsole');
+            const entryDiv = document.createElement('div');
+            entryDiv.className = `console-entry ${type}`;
+            
+            let content = `<span class="timestamp">[${timestamp}]</span> ${message}`;
+            if (data && document.getElementById('debugMode').checked) {
+                content += `\n${JSON.stringify(data, null, 2)}`;
+            }
+            
+            entryDiv.innerHTML = content;
+            console.appendChild(entryDiv);
+            console.scrollTop = console.scrollHeight;
+            
+            document.getElementById('consoleCount').textContent = consoleEntries.length;
+            
+            // Keep only last 500 entries
+            if (consoleEntries.length > 500) {
+                consoleEntries.shift();
+                console.removeChild(console.firstChild);
+            }
+        }
+
+        function clearConsole() {
+            document.getElementById('debugConsole').innerHTML = '';
+            consoleEntries = [];
+            document.getElementById('consoleCount').textContent = '0';
+        }
+
+        function exportLogs() {
+            const blob = new Blob([JSON.stringify(consoleEntries, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `ableton-debug-${Date.now()}.json`;
+            a.click();
+            log('📥 Logs exported', 'info');
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,26 @@
+time=2025-11-09T20:29:19.706+01:00 level=INFO msg="Starting Ableton OSC Client"
+time=2025-11-09T20:29:19.710+01:00 level=INFO msg="Configuration loaded" oscHost=127.0.0.1 oscSendPort=11000 oscReceivePort=11001 httpPort=8080
+time=2025-11-09T20:29:19.710+01:00 level=INFO msg="State manager initialized"
+time=2025-11-09T20:29:19.711+01:00 level=INFO msg="Starting OSC listener" port=11001
+time=2025-11-09T20:29:19.861+01:00 level=INFO msg="Successfully connected to AbletonOSC"
+time=2025-11-09T20:29:19.861+01:00 level=INFO msg="OSC client started successfully"
+time=2025-11-09T20:29:19.861+01:00 level=INFO msg="OSC client started"
+time=2025-11-09T20:29:19.958+01:00 level=INFO msg="Connected to Ableton Live" version=12.2
+time=2025-11-09T20:29:19.958+01:00 level=INFO msg="Fetching initial state from Ableton Live..."
+time=2025-11-09T20:29:19.958+01:00 level=INFO msg="Starting initial state synchronization..."
+time=2025-11-09T20:29:20.888+01:00 level=INFO msg="Fetching tracks" count=11
+time=2025-11-09T20:30:14.868+01:00 level=INFO msg="Initial state synchronization complete"
+time=2025-11-09T20:30:14.868+01:00 level=INFO msg="Initial state fetched successfully"
+time=2025-11-09T20:30:14.868+01:00 level=INFO msg="Starting subscription manager"
+time=2025-11-09T20:30:14.869+01:00 level=INFO msg="Subscription manager started"
+time=2025-11-09T20:30:14.869+01:00 level=INFO msg="Setting up song property subscriptions"
+time=2025-11-09T20:30:14.874+01:00 level=INFO msg="All subscriptions set up successfully"
+time=2025-11-09T20:30:14.874+01:00 level=INFO msg="WebSocket hub started"
+time=2025-11-09T20:30:14.874+01:00 level=INFO msg="Starting WebSocket hub"
+time=2025-11-09T20:30:14.874+01:00 level=INFO msg="Starting WebSocket broadcaster"
+time=2025-11-09T20:30:14.874+01:00 level=INFO msg="WebSocket broadcaster started"
+time=2025-11-09T20:30:14.881+01:00 level=INFO msg="Ableton OSC Client is running"
+time=2025-11-09T20:30:14.881+01:00 level=INFO msg="Starting HTTP server" port=8080
+time=2025-11-09T20:30:14.881+01:00 level=INFO msg="REST API available at" url=http://localhost:8080/api
+time=2025-11-09T20:30:14.881+01:00 level=INFO msg="WebSocket available at" url=ws://localhost:8080/ws
+time=2025-11-09T20:30:14.882+01:00 level=INFO msg="Starting REST API server" port=8080

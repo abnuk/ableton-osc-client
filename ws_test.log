@@ -1,0 +1,4 @@
+Traceback (most recent call last):
+  File "/Users/abnuk/ableton-osc-client/test_websocket.py", line 3, in <module>
+    import websockets
+ModuleNotFoundError: No module named 'websockets'
